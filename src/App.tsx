@@ -7,7 +7,22 @@ import './rete.css';
 import { createEditor } from './rete';
 
 function App() {
-  const [ref] = useRete(createEditor)
+  const [ref, editor] = useRete(createEditor);
+
+  const handleExport = () => {
+    const data = editor?.exportJSON();
+    if (data) {
+      const json = JSON.stringify(data, null, 2);
+      console.log(json);
+    }
+  };
+
+  const handleImport = () => {
+    const json = prompt('Paste graph JSON');
+    if (json) {
+      editor?.importJSON(JSON.parse(json));
+    }
+  };
 
   return (
     <div className="App">
@@ -21,6 +36,10 @@ function App() {
         >
           Learn Rete.js
         </a>
+        <div>
+          <button onClick={handleExport}>Export</button>
+          <button onClick={handleImport}>Import</button>
+        </div>
         <div ref={ref} className="rete"></div>
       </header>
     </div>

@@ -203,7 +203,70 @@ export async function createEditor(container: HTMLElement) {
 
   process();
 
+  function exportJSON() {
+    const nodes = (editor.getNodes() as Classic.Node[]).map((node) => {
+      if (node instanceof NumberNode) {
+        return { id: node.id, type: 'number', data: node.data() };
+      }
+      if (node instanceof AddNode) {
+        return { id: node.id, type: 'add', data: {} };
+      }
+      const fallback = node as Classic.Node;
+      return { id: fallback.id, type: fallback.label, data: {} };
+    });
+
+    const connections = editor.getConnections().map((c) => ({
+      source: c.source,
+      sourceOutput: c.sourceOutput,
+      target: c.target,
+      targetInput: c.targetInput,
+    }));
+
+    return { nodes, connections };
+  }
+
+  async function importJSON(json: ReturnType<typeof exportJSON>) {
+    await editor.clear();
+
+    const map = new Map<string | number, Node>();
+
+    for (const n of json.nodes) {
+      let node: Node | undefined;
+      if (n.type === 'number') {
+        const value = (n.data as any)?.value ?? 0;
+        node = new NumberNode(value, process);
+      } else if (n.type === 'add') {
+        node = new AddNode();
+      }
+
+      if (node) {
+        await editor.addNode(node);
+        map.set(n.id, node);
+      }
+    }
+
+    for (const c of json.connections) {
+      const source = map.get(c.source);
+      const target = map.get(c.target);
+      if (source && target) {
+        await editor.addConnection(
+          new Connection(
+            source as any,
+            c.sourceOutput as any,
+            target as any,
+            c.targetInput as any
+          )
+        );
+      }
+    }
+
+    await arrange.layout();
+    process();
+  }
+
   return {
     destroy: () => area.destroy(),
+    exportJSON,
+    importJSON,
   };
 }
